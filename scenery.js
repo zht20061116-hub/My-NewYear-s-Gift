@@ -25,12 +25,25 @@ function polygon(c,points,color){
   for(const [x,y] of points)c.lineTo(x,y);
   c.closePath();c.fill();
 }
-function texture(c){
-  const tex=new THREE.CanvasTexture(c.canvas);
-  tex.colorSpace=THREE.SRGBColorSpace;
-  return tex;
+function line(c,points,color,width){
+  c.beginPath();
+  for(const [x,y] of points)c.lineTo(x,y);
+  c.strokeStyle=color;c.lineWidth=width;c.stroke();
 }
-// The horizon is matched to the camera pitch. Coordinates here are in sky-height units.
+function box(c,x,y,w,h,r,color){
+  c.fillStyle=color;c.beginPath();
+  if(c.roundRect)c.roundRect(x,y,w,h,r);
+  else{
+    r=Math.min(r,w/2,h/2);
+    c.moveTo(x+r,y);
+    c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);
+    c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);
+  }
+  c.fill();
+}
+function fadeColor(c,x,y,w,h,inner,outer){
+  haze(c,x,y,w,h,[[0,inner],[1,outer]]);
+}
 function paintSky(aspect,horizon){
   const rand=randomStream(386);
   const w=clamp(Math.round(1480*aspect),800,3000),h=Math.round(w/aspect);
@@ -85,9 +98,7 @@ function paintSky(aspect,horizon){
   haze(c,0,.99,1.7,.037,[[0,'#fffceb'],[1,'#ffca7300']]);
   c.fillStyle=gradient(c.createLinearGradient(0,1,0,1.09),[[0,'#ffcfb400'],[1,'#ffcfb4']]);
   c.fillRect(-span/2,1,span,.19);
-  const sky=texture(c);
-  sky.repeat.y=h/c.canvas.height;sky.offset.y=1-sky.repeat.y;
-  return sky;
+  return c.canvas;
 }
 const rows=6, start=4.65, spacing=7.65, end=start+(rows-1)*spacing+6;
 const doorX=3.31;
@@ -126,16 +137,5 @@ function paintSnow(){
     const x=(rand()-.5)*11,z=rand()*80-72,r=.005+rand()**5*.031;
     ellipse(c,x,z,r*1.5,r,rand()>.35?'#fffbea87':'#777da542');
   }
-  const tex=texture(c);tex.anisotropy=4;
-  return tex;
-}
-function glowTexture(){
-  const c=surface(128,128);
-  haze(c,64,64,64,64,[[0,'#fff'],[.1,'#ffffffbf'],[.28,'#ffffff64'],[.6,'#ffffff21'],[1,'#ffffff00']]);
-  return texture(c);
-}
-function shadowTexture(){
-  const c=surface(128,128);
-  haze(c,64,64,64,64,[[0,'#fff'],[.38,'#ffffffbb'],[.7,'#ffffff44'],[1,'#ffffff00']]);
-  return texture(c);
+  return c.canvas;
 }

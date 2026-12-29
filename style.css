@@ -103,7 +103,7 @@ button[aria-pressed=true] .slash{display:none}
 @media(orientation:portrait){
   #town.inside #joystick{--size:clamp(97px,15vh,128px);bottom:calc(env(safe-area-inset-bottom) + 10px);left:calc(env(safe-area-inset-left) + 4px)}
   #actions{bottom:calc(env(safe-area-inset-bottom) + 24px)}
-  #galleryHint{bottom:calc(env(safe-area-inset-bottom) + 167px);font-size:13px}
+  #galleryHint{top:56%;bottom:auto;font-size:13px;padding:7px 14px}
   #gallery h2{font-size:19px;gap:4px}
   #gallery h2 svg{width:22px}
 }

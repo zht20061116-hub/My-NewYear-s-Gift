@@ -6,7 +6,7 @@ from pathlib import Path
 from PIL import Image, ImageOps
 
 def photo(path):
-    # A standalone local page can upload data URLs to WebGL even under file://.
+    # Embed the photos so albums work offline from file://.
     with Image.open(path) as source:
         img = ImageOps.exif_transpose(source)
         img.thumbnail((1536, 1536), Image.Resampling.LANCZOS)
