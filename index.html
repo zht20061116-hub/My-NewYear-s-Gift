@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#253568">
   <title>微光小镇</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23253568'/%3E%3Cpath fill='%23ffdf9c' d='M18 3Q19 18 34 20Q19 21 18 37Q16 22 3 20Q16 18 18 3M31 3Q31 8 37 9Q31 9 31 16Q30 10 24 9Q30 8 31 3'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -50,6 +51,41 @@
       <div id="reading" aria-live="polite"></div>
     </section>
     <div id="loading" hidden>正在布置画框…</div>
+    <section id="letter" aria-label="写给你的新年信" hidden>
+      <div id="pages" aria-live="polite">
+        <article>
+          <h2>2026</h2>
+          <p>去年，咱们第一次一起跨年。<br>那时我们说，一定会有好事发生。</p>
+          <p>我记得紫竹院的春天，重庆的初夏，<br>也记得每次打决赛，一抬头就看见你，<br>我一边紧张，一边偷偷高兴。</p>
+          <p>要是今晚能再碰一次杯，<br>我还想说四月吃铁板烧时的那句——</p>
+          <p class="wish">「致我们平常的一天！」</p>
+        </article>
+        <article hidden>
+          <h2>九个时区</h2>
+          <p>八月，你在伦敦，我在海参崴。<br>隔着九个时区，想你了，就给你留言。</p>
+          <p>等我到了英国，你又回了北京。<br>最喜欢咱们在桥上拍的那两张照片。<br>明明站在同一个地方，<br>却怎么也挤不进同一个镜头。</p>
+          <p>九月重逢，十月过了第一个纪念日，<br>十一月，咱们却吵了好多次架。<br>原来，走到你身边只要几步，<br>学着懂你，我还得再用心一点。</p>
+        </article>
+        <article hidden>
+          <h2>初雪</h2>
+          <p>十二月的初雪，落在了你的头发上。<br>那天你送我的屏保，我一直用到现在。</p>
+          <p>每次按亮手机，<br>八月没能挤进同一个镜头的两个人，<br>脸就又贴在一起了。</p>
+          <p>我也想送你一点光。<br>于是把这一年，悄悄装进了十二间小屋。<br>每一扇窗，只透出一点微光。<br>你看，连在一起，天就亮了。</p>
+        </article>
+        <article hidden>
+          <h2>2027</h2>
+          <p>新的一年，想在你开口之前就买好花，<br>也想在闹别扭的时候，<br>先安安静静地听你把话说完。</p>
+          <p>等你带我去婺源看灯火的那天，<br>咱们把相机架好，定时十秒。<br>八月，我和你隔着九个时区。<br>这一次，十秒就够我跑到你身边。</p>
+          <p>去年跨年时，我们盼着好事发生。<br>后来才明白，那时我盼的好事，<br>就站在我身旁。</p>
+          <p class="wish">宝宝，新年快乐。</p>
+        </article>
+      </div>
+      <nav aria-label="翻阅新年信">
+        <button id="previous" class="round" aria-label="上一页"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+        <div id="pageDots" aria-hidden="true"></div>
+        <button id="next"><span>下一页</span><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+      </nav>
+    </section>
   </main>
   <dialog id="atlas">
     <button class="round close" aria-label="关闭地图"><svg><path d="m6 6 12 12M6 18 18 6"/></svg></button>
@@ -57,19 +93,12 @@
     <div id="plan"><svg class="sun"><use href="#star"/></svg><div id="marker"></div></div>
     <div class="legend"><span>当前位置</span><span>已到访</span></div>
   </dialog>
-  <section id="room" hidden>
-    <div class="roomContent">
-      <svg><use href="#star"/></svg>
-      <h2 id="roomTitle"></h2>
-      <p id="roomText"></p>
-      <button id="back">返回小镇</button>
-    </div>
-  </section>
   <div id="veil"></div>
   <div id="error" hidden>无法打开画布，请使用支持 Canvas 2D 的浏览器。</div>
   <script src="scenery.js"></script>
   <script src="village.js"></script>
   <script src="gallery.js"></script>
+  <script src="finale.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
