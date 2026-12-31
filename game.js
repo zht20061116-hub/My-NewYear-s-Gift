@@ -208,30 +208,41 @@ function boot(){
   requestAnimationFrame(frame);
 }
 function musicBox(){
-  let ctx,on=false,timer,index=0;
-  const button=$('music'),tune=[76,79,83,86,83,79,74,0,72,76,79,83,81,76,74,0,71,74,79,81,79,74,69,0,67,71,74,76,74,71,67,0];
-  function bell(note,delay=0,vol=.055){
-    if(!on||!note)return;
+  let ctx,on=false;
+  const button=$('music'),music=new Audio();
+  music.preload='none';
+  music.src='resources/以乐-小宇 (钢琴版_翻奏_ 张震岳).wav';
+  music.loop=true;
+  music.volume=.5;
+  function bell(note,delay){
+    if(!on)return;
     const osc=ctx.createOscillator(),env=ctx.createGain(),t=ctx.currentTime+delay;
     osc.frequency.value=440*2**((note-69)/12);
-    env.gain.setValueAtTime(0,t);env.gain.linearRampToValueAtTime(vol,t+.026);
+    env.gain.setValueAtTime(0,t);env.gain.linearRampToValueAtTime(.055,t+.026);
     env.gain.exponentialRampToValueAtTime(.0001,t+2.5);
     osc.connect(env).connect(ctx.destination);osc.start(t);osc.stop(t+2.6);
   }
-  function beat(){
-    bell(tune[index]);
-    if(index%4===0)bell([48,55,45,52,43,50,48,55][index/4],0,.046);
-    index=(index+1)%tune.length;
-  }
   function visibility(){
-    clearInterval(timer);
-    if(on&&!document.hidden){ctx.resume();beat();timer=setInterval(beat,540)}
-    else ctx?.suspend();
+    if(!on||document.hidden){
+      music.pause();ctx?.suspend();
+      return;
+    }
+    ctx.resume();
+    music.play().catch(error=>{
+      if(error.name==='AbortError')return;
+      console.error('背景音乐播放失败',error);
+      setEnabled(false);
+    });
+  }
+  function setEnabled(enabled){
+    on=enabled;
+    button.setAttribute('aria-pressed',String(on));
+    button.setAttribute('aria-label',on?'关闭音乐':'播放音乐');
+    visibility();
   }
   return {toggle(){
     ctx??=new (window.AudioContext||window.webkitAudioContext)();
-    on=!on;button.setAttribute('aria-pressed',String(on));
-    button.setAttribute('aria-label',on?'关闭音乐':'播放音乐');visibility();
+    setEnabled(!on);
   },visibility,chime(){[79,83,86].forEach((n,i)=>bell(n,i*.13))}};
 }
 boot();
