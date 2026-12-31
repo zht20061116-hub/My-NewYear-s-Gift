@@ -101,10 +101,10 @@ function paintSky(aspect,horizon){
   return c.canvas;
 }
 const rows=6, start=4.65, spacing=7.65, end=start+(rows-1)*spacing+6;
-const doorX=3.31;
+const doorX=3.31,months='一月 二月 三月 四月 五月 六月 七月 八月 九月 十月 十一月 十二月'.split(' ');
 const homes=Array.from({length:rows*2},(_,i)=>({
   id:i+1,side:i%2?1:-1,x:i%2?doorX:-doorX,z:-start-Math.floor(i/2)*spacing,
-  title:String(i+1).padStart(2,'0')+' 号小屋',message:'屋里的故事，留待下一次相遇。'
+  title:months[i]+'小屋'
 }));
 function paintSnow(){
   const c=surface(1024,4096),rand=randomStream(724);

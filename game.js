@@ -4,7 +4,7 @@ function boot(){
   const canvas=$('world'),ctx=canvas.getContext('2d',{alpha:false});
   if(!ctx){$('error').hidden=false;return}
   const player={x:0,z:0,yaw:0},street=makeStreet(ctx,player);
-  let gallery=null;
+  let gallery=null,finale=null;
   function resize(){
     const w=innerWidth,h=innerHeight;
     if(!w||!h)return;
@@ -13,13 +13,14 @@ function boot(){
     ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);
     street.resize(w,h);
     gallery?.resize();
+    finale?.resize();
   }
   resize();window.addEventListener('resize',resize);
   const map=$('atlas'),stick=$('joystick'),knob=$('knob'),hint=$('hint'),label=$('doorLabel');
   const instruction=matchMedia('(pointer:fine)').matches?'拖动摇杆或用方向键，走近亮灯的小屋':'拖动摇杆，走近亮灯的小屋';
   hint.querySelector('span').textContent=instruction;
   const seen=new Set(),keys=new Set(),stickDir={x:0,y:0};
-  let active=null,moved=false,changing=false,inRoom=false;
+  let active=null,moved=false,changing=false;
   function resetInput(){
     active=null;keys.clear();stickDir.x=stickDir.y=0;
     stick.classList.remove('drag');knob.style.transform='';
@@ -33,7 +34,7 @@ function boot(){
     knob.style.transform='translate('+stickDir.x*r+'px,'+stickDir.y*r+'px)';
   }
   stick.onpointerdown=e=>{
-    if(active!==null||changing||inRoom)return;
+    if(active!==null||changing||finale)return;
     active=e.pointerId;stick.setPointerCapture(active);stick.classList.add('drag');drag(e);
   };
   stick.onpointermove=drag;
@@ -41,9 +42,13 @@ function boot(){
   const arrows=['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d'];
   window.addEventListener('keydown',e=>{
     if(e.key==='Escape'&&gallery){gallery.turnAround();return}
-    if(e.key==='Escape'&&inRoom&&!changing){exitRoom();return}
     const k=e.key.toLowerCase();
-    if(!arrows.includes(k)||map.open||changing||inRoom)return;
+    if(map.open||changing)return;
+    if(finale){
+      if(!e.repeat)finale.key(k);
+      return;
+    }
+    if(!arrows.includes(k))return;
     e.preventDefault();keys.add(k);
   });
   window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
@@ -58,7 +63,7 @@ function boot(){
   }
   function mapY(z){return 96+(z-1)*93/(end+1)+'%'}
   $('guide').onclick=()=>{
-    if(changing||gallery)return;
+    if(changing||gallery||finale)return;
     resetInput();
     $('progress').textContent='已到访 '+seen.size+' / '+homes.length+' 栋小屋';
     $('marker').style.left=(50+player.x*6)+'%';$('marker').style.top=mapY(player.z);
@@ -82,58 +87,59 @@ function boot(){
   let current;
   async function enterRoom(home,push=true){
     let album;
-    if(home.id<=3){
-      changing=true;resetInput();$('loading').hidden=false;
-      try{
-        album=await loadAlbum(home.id);
-      }catch(error){
-        console.error(error);
-        $('loading').textContent='画框加载失败，请检查相册文件后重试';
-        setTimeout(()=>{
-          player.x=home.side*1.65;changing=false;
-          $('loading').hidden=true;$('loading').textContent='正在布置画框…';
-        },1800);
-        return;
-      }
-      $('loading').hidden=true;
+    changing=true;resetInput();$('loading').hidden=false;
+    try{
+      album=await loadAlbum(home.id);
+    }catch(error){
+      console.error(error);
+      $('loading').textContent='画框加载失败，请检查相册文件后重试';
+      setTimeout(()=>{
+        player.x=home.side*1.65;changing=false;
+        $('loading').hidden=true;$('loading').textContent='正在布置画框…';
+      },1800);
+      return;
     }
+    $('loading').hidden=true;
     current=home;
     seen.add(home.id);$('pin'+home.id).classList.add('seen');
     audio.chime();
     fade(()=>{
-      if(album){
-        // Save an unobstructed view of this stretch of road for the opening door.
-        street.draw(time,phase,walk,false);
-        const outside=surface(canvas.width,canvas.height);
-        outside.drawImage(canvas,0,0);
-        gallery=makeGallery(album,ctx,exitRoom,resetInput,outside.canvas);
-      }else{
-        inRoom=true;
-        $('roomTitle').textContent=home.title;$('roomText').textContent=home.message;
-        $('town').inert=true;$('room').hidden=false;$('back').focus({preventScroll:true});
-      }
+      // Save an unobstructed view of this stretch of road for the opening door.
+      street.draw(time,phase,walk,false);
+      const outside=surface(canvas.width,canvas.height);
+      outside.drawImage(canvas,0,0);
+      gallery=makeGallery(album,ctx,exitRoom,resetInput,outside.canvas);
       if(push)history.pushState({house:home.id},'','#house-'+home.id);
     });
   }
+  function arrive(push=true){
+    resetInput();
+    finale=makeFinale(ctx,exitRoom,audio.chime);
+    if(push)history.pushState({dawn:true},'','#dawn');
+  }
   function exitRoom(){
-    if(changing||(!gallery&&!inRoom))return;
-    if(history.state?.house)history.back();else returnToTown();
+    if(changing||(!gallery&&!finale))return;
+    if(history.state?.house||history.state?.dawn)history.back();else returnToTown();
   }
   function returnToTown(){
     fade(()=>{
-      gallery?.dispose();gallery=null;
-      player.x=current.side*1.78;player.z=current.z+.53;
-      player.yaw=current.side*1.35;
-      $('town').inert=false;$('room').hidden=true;inRoom=false;
+      if(finale){
+        finale.dispose();finale=null;
+        player.x=player.yaw=0;player.z=homes[homes.length-1].z+.53;
+      }else{
+        gallery.dispose();gallery=null;
+        player.x=current.side*1.78;player.z=current.z+.53;
+        player.yaw=current.side*1.35;
+      }
       label.hidden=true;
     });
   }
-  $('back').onclick=exitRoom;
   window.addEventListener('popstate',()=>{
-    if(inRoom||gallery)returnToTown();
+    if(finale||gallery)returnToTown();
+    else if(history.state?.dawn)arrive(false);
     else if(history.state?.house)enterRoom(homes[history.state.house-1],false);
   });
-  if(location.hash.startsWith('#house-'))history.replaceState(null,'',location.pathname+location.search);
+  if(location.hash.startsWith('#house-')||location.hash==='#dawn')history.replaceState(null,'',location.pathname+location.search);
   const v={x:0,y:0};
   let time=0,phase=0,walk=0;
   function updateInput(){
@@ -170,16 +176,17 @@ function boot(){
     label.hidden=distance>2.05||changing;
     if(!label.hidden){
       const proj=street.project(near.x,near.z,time);
-      label.textContent=near.id<=3?['一月','二月','三月'][near.id-1]+'小屋':near.title;
+      label.textContent=near.title;
       label.style.left=clamp(proj.x,58,innerWidth-58)+'px';
       label.style.top=clamp(proj.y-2.46*proj.scale,88,innerHeight-90)+'px';
     }
-    const reached=z<=-end+.5;
-    hint.classList.toggle('gone',moved&&!reached);
-    if(reached&&!hint.dataset.finish){
-      hint.querySelector('span').textContent='抵达晨光 · 向后走可返回小镇';
+    const lastRow=idx===rows-1&&(dz<-.5||(current?.id===12&&dz<1));
+    hint.classList.toggle('gone',moved&&!lastRow);
+    if(lastRow&&!hint.dataset.finish){
+      hint.querySelector('span').textContent='再往前走，有一封写给你的信';
       hint.dataset.finish='1';
     }
+    if(z<=-end+.5&&!changing&&!map.open)arrive();
     const last=Math.floor(phase/Math.PI);
     phase+=travelled*4.76;
     walk+=((travelled>0?speed:0)-walk)*(1-Math.exp(-dt*14));
@@ -189,12 +196,14 @@ function boot(){
   function frame(now){
     requestAnimationFrame(frame);
     const dt=Math.min(.065,(now-prev)/1000);prev=now;
-    if(inRoom||document.hidden)return;
+    if(document.hidden)return;
     updateInput();
     if(gallery){gallery.animate(dt,v);return}
     time+=dt;
-    move(dt);
-    street.draw(time,phase,walk,true);
+    if(!finale)move(dt);
+    else walk*=Math.exp(-dt*14);
+    if(!finale||finale.intro)street.draw(time,phase,walk,true);
+    finale?.animate(dt);
   }
   requestAnimationFrame(frame);
 }

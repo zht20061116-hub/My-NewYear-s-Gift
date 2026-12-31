@@ -1,27 +1,24 @@
 'use strict';
 window.albums={};
-const albumLoads=new Map();
-function loadAlbum(id){
-  if(!albumLoads.has(id)){
-    const promise=new Promise((resolve,reject)=>{
+async function loadAlbum(id){
+  // Keep the compact source for repeat visits, not a year's worth of decoded photos.
+  if(!albums[id]){
+    await new Promise((resolve,reject)=>{
       const script=document.createElement('script');
       script.src='albums/'+id+'.js';
-      script.onload=()=>resolve(albums[id]);script.onerror=reject;
+      script.onload=()=>{script.remove();resolve()};
+      script.onerror=e=>{script.remove();reject(e)};
       document.head.append(script);
-    }).then(async data=>{
-      const frames=[];
-      for(const frame of data.frames){
-        const photos=await Promise.all(frame.photos.map(async src=>{
-          const img=new Image();img.src=src;await img.decode();return img;
-        }));
-        frames.push({text:frame.text,photos});
-      }
-      return {...data,frames};
     });
-    albumLoads.set(id,promise);
-    promise.catch(()=>albumLoads.delete(id));
   }
-  return albumLoads.get(id);
+  const data=albums[id],frames=[];
+  for(const frame of data.frames){
+    const photos=await Promise.all(frame.photos.map(async src=>{
+      const img=new Image();img.src=src;await img.decode();return img;
+    }));
+    frames.push({text:frame.text,photos});
+  }
+  return {...data,frames};
 }
 const galleryDepth=7.5,frameSpacing=4.72;
 const galleryFont='"Songti SC","Noto Serif CJK SC","STSong","PingFang SC",serif';
@@ -88,17 +85,13 @@ function paintFrame(frame,margins){
   const plaqueW=Math.min(maxW,Math.max(...lines.map(l=>ctx.measureText(l).width))+2*pad+10);
   const gap=compact?6:12,mat=compact?15:20;
   const aspect=frame.photos.map(p=>p.width/p.height);
-  const stack=aspect.length===2&&aspect[0]>1&&!land;
   const split=aspect.length===2?14:0;
-  const outerW=maxW-mat*2,outerH=availableH-plaqueH-gap-mat*2;
-  let sizes;
-  if(stack){
-    const scale=Math.min(1,(outerH-split)/(outerW/aspect[0]+outerW/aspect[1]));
-    sizes=aspect.map(a=>[scale*outerW,scale*outerW/a]);
-  }else{
-    const h=Math.min(outerH,(outerW-split)/aspect.reduce((a,b)=>a+b));
-    sizes=aspect.map(a=>[a*h,h]);
-  }
+  const outerW=maxW-mat*2,outerH=Math.max(split+1,availableH-plaqueH-gap-mat*2);
+  // Mixed portrait/landscape pairs can use more of the screen in either order.
+  const across=aspect.reduce((sum,a)=>sum+a,0),down=aspect.reduce((sum,a)=>sum+1/a,0);
+  const rowH=Math.min(outerH,(outerW-split)/across),colW=Math.min(outerW,(outerH-split)/down);
+  const stack=aspect.length===2&&colW**2*down>rowH**2*across;
+  const sizes=aspect.map(a=>stack?[colW,colW/a]:[a*rowH,rowH]);
   const fw=mat*2+(stack?sizes[0][0]:sizes.reduce((v,p)=>v+p[0],split));
   const fh=mat*2+(stack?sizes.reduce((v,p)=>v+p[1],split):sizes[0][1]);
   const w=Math.max(fw,plaqueW),h=fh+gap+plaqueH,c=paper(w,h);
@@ -162,7 +155,12 @@ function paintDoor(data,margins){
 
 // One repeating panel of wallpaper, brass sconces, festoon lights and oak flooring.
 function hallPanel(name){
-  const tones={一月:['#5b8486','#214949'],二月:['#a66565','#622f38'],三月:['#788e66','#354f40']};
+  const tones={
+    一月:['#5b8486','#214949'],二月:['#a66565','#622f38'],三月:['#788e66','#354f40'],
+    四月:['#bd8583','#703e4c'],五月:['#b37850','#69332b'],六月:['#638e82','#20534f'],
+    七月:['#568ca9','#214962'],八月:['#747ca8','#33375f'],九月:['#a68b52','#5b462b'],
+    十月:['#af6650','#672c32'],十一月:['#99667c','#562d4b'],十二月:['#6682a1','#263e62']
+  };
   const [soft,dark]=tones[name],c=surface(640,1200),rand=randomStream(985);
   c.fillStyle=gradient(c.createLinearGradient(0,0,0,850),[[0,dark],[.42,soft],[.86,dark],[1,'#251a22']]);
   c.fillRect(0,0,640,1200);
@@ -234,6 +232,7 @@ function makeGallery(data,c,onExit,reset,street){
     readY=h/2+(h>520&&w<=h?(margins.top-margins.bottom)/2:0);
     slot=Math.min(h*.57,w*.78);
     for(const item of displays){
+      if(item.art)item.art.c.canvas.width=0;
       const art=item===door?paintDoor(data,margins):paintFrame(item.frame,margins);
       item.art=art;
       item.scale=Math.min(slot*.76/art.w,h*(item===door?.51:.37)/art.h);
@@ -415,6 +414,8 @@ function makeGallery(data,c,onExit,reset,street){
   updateUI();
   return {animate,resize,turnAround:()=>go(door),dispose(){
     $('world').removeEventListener('click',tap);
+    for(const item of displays)item.art.c.canvas.width=0;
+    panel.width=street.width=0;
     ui.hidden=true;ui.classList.remove('opening');
     $('town').classList.remove('inside');
     tabs.replaceChildren();turn.onclick=null;leave.onclick=null;caption.textContent='';

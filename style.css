@@ -2,14 +2,14 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 body{margin:0;overflow:hidden;overscroll-behavior:none;background:#243465;color:#fffdf3;font-family:"PingFang SC",system-ui,sans-serif;touch-action:none}
 [hidden]{display:none!important}
-#town,#world,#room,#veil,#error{position:fixed;inset:0;width:100%;height:100%}
+#town,#world,#veil,#error{position:fixed;inset:0;width:100%;height:100%}
 #town:after{content:"";position:absolute;inset:0;background:linear-gradient(#10173942,transparent 18%,transparent 75%,#161e4f38);pointer-events:none}
 svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;view-transition-name:none}
 header,nav,h1,button,#hint,.legend{display:flex;align-items:center}
 header{position:absolute;top:calc(env(safe-area-inset-top) + clamp(18px,4vh,36px));left:calc(var(--edge) + env(safe-area-inset-left));right:calc(var(--edge) + env(safe-area-inset-right));justify-content:space-between;z-index:2;pointer-events:none}
 h1,h2{font-family:var(--serif);font-weight:600;letter-spacing:.13em;margin:0}
 h1{font-size:clamp(21px,2vw,29px);gap:9px;text-shadow:0 2px 12px #12214c}
-h1 svg,.sun,.roomContent svg{width:1.32em;height:1.32em;color:var(--gold);filter:drop-shadow(0 0 8px #ffab5477)}
+h1 svg,.sun{width:1.32em;height:1.32em;color:var(--gold);filter:drop-shadow(0 0 8px #ffab5477)}
 nav{gap:12px;pointer-events:auto}
 button{font:inherit;justify-content:center;border:1px solid #ffffff63;background:#15214750;cursor:pointer;color:inherit;transition:background .2s,transform .2s}
 button:active{transform:scale(.94)}
@@ -42,11 +42,7 @@ button[aria-pressed=true] .slash{display:none}
 #marker,.legend span:before{display:inline-block;width:10px;height:10px;border-radius:50%;background:#ff786c;border:1px solid #ffebca}
 #marker{position:absolute;transform:translate(-50%,-50%);box-shadow:0 0 12px #fe8675}
 .legend{gap:24px;justify-content:center}.legend span:before{content:"";margin-right:6px}.legend span+span:before{background:var(--gold)}
-#room,#error{display:grid;place-items:center;text-align:center;background:radial-gradient(ellipse at 50% 100%,#b97769,#483859 47%,#171f43 94%)}
-.roomContent{animation:appear .7s ease-out}
-.roomContent svg{width:48px;height:48px;margin-bottom:20px}
-.roomContent h2{font-size:30px}.roomContent p{opacity:.82;letter-spacing:.06em;font-size:15px}
-#back{border-radius:30px;padding:11px 27px;margin:42px auto 0;color:#493341;background:#ffe3ab}
+#error{display:grid;place-items:center;text-align:center;background:radial-gradient(ellipse at 50% 100%,#b97769,#483859 47%,#171f43 94%)}
 #veil{z-index:5;pointer-events:none;opacity:0;background:#fff1ce;transition:opacity .35s}
 #veil.lit{opacity:1;pointer-events:auto}
 @keyframes appear{from{opacity:0;transform:translateY(12px)}}
@@ -114,4 +110,39 @@ button[aria-pressed=true] .slash{display:none}
   #gallery #frames{top:calc(env(safe-area-inset-top) + 73px);left:calc(env(safe-area-inset-left) + 28px);transform:none;flex-direction:column}
   #gallery #frames button{min-height:32px;width:35px}
   #gallery button{padding:8px 12px;font-size:14px}
+}
+
+/* The letter sits in the dark sky above the illuminated shore. */
+#town.dawn :is(h1,#guide,#hint,#doorLabel,#joystick),#town.dawn:after{display:none}
+#town.dawn header{justify-content:flex-end;top:calc(14px + env(safe-area-inset-top));z-index:3}
+#letter{position:absolute;inset:0;z-index:2;text-align:center;font-family:var(--serif);animation:appear .7s ease-out;--safe-bottom:env(safe-area-inset-bottom,0px)}
+#pages{position:absolute;inset:calc(env(safe-area-inset-top) + 5%) 0 38%;display:grid;place-items:center}
+#pages article{font-size:clamp(13px,min(4.55vw,2.28dvh),22px);line-height:1.83;letter-spacing:.045em;text-shadow:0 2px 8px #0f143a;animation:appear .55s ease-out}
+#pages article:last-child{line-height:1.65}
+#pages article:last-child p{margin-top:.7em}
+#pages h2{display:flex;align-items:center;justify-content:center;gap:.55em;font-size:1.67em;line-height:1.3;color:#ffdf9c;font-weight:500}
+#pages h2:before,#pages h2:after{content:"";height:1px;width:1.6em;background:linear-gradient(90deg,transparent,#ffd98f)}
+#pages h2:after{transform:rotate(180deg)}
+#pages p{margin:.88em 0 0}
+#pages .wish{color:#ffe6ac;font-size:1.13em;font-weight:600;letter-spacing:.09em}
+#letter nav{position:absolute;bottom:calc(2.7% + var(--safe-bottom));left:50%;transform:translateX(-50%);gap:18px;white-space:nowrap}
+#letter button{min-height:42px;font:14px "PingFang SC",system-ui,sans-serif;border-color:#ffdda481;background:#1720459e;color:#ffe1aa}
+#letter button:disabled{opacity:.4;cursor:default}
+#letter #next{border-radius:30px;gap:5px;padding:0 14px 0 18px;color:#482d31;background:linear-gradient(#fff1c9,#ffce8d);font-weight:600}
+#letter button svg{width:17px;height:17px}
+#pageDots{display:flex;align-items:center;gap:9px}
+#pageDots i{width:5px;height:5px;border-radius:100%;background:#fff5e6a6}
+#pageDots .lit{background:#ffdf9c;box-shadow:0 0 9px #ffcd88;transform:rotate(45deg) scale(1.4);border-radius:1px}
+@media(max-height:680px) and (orientation:landscape){
+  #letter{right:42%;background:linear-gradient(90deg,#101732e6 0%,#131a3ce0 85%,transparent)}
+  #pages{inset:env(safe-area-inset-top) 0 calc(56px + var(--safe-bottom)) env(safe-area-inset-left)}
+  #pages article{font-size:clamp(12px,min(2.55vw,3.95dvh),21px);line-height:1.48}
+  #pages article:last-child{line-height:1.35}
+  #pages article:last-child p{margin-top:.46em}
+  #pages h2{font-size:1.37em}
+  #pages p{margin-top:.56em}
+  #letter nav{bottom:calc(2% + var(--safe-bottom))}
+}
+@media(prefers-reduced-motion:reduce){
+  #letter,#pages article{animation:none}
 }
